@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "879074122028",
+    "project_id": "proyekpaba-69350",
+    "storage_bucket": "proyekpaba-69350.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:879074122028:android:a929ac6abcfc259f313489",
+        "android_client_info": {
+          "package_name": "com.example.proyekpaba"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDnlqpYdJzwqTKc7wD-rZK6RFd8o94igpA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
