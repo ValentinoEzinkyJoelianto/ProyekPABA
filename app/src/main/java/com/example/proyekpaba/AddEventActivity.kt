@@ -59,6 +59,11 @@ class AddEventActivity : AppCompatActivity() {
         btnSimpan.setOnClickListener {
             simpanData()
         }
+
+        val btnBack = findViewById<android.widget.ImageButton>(R.id.btnBackAdd)
+        btnBack.setOnClickListener {
+            finish()
+        }
     }
 
     private val getContent = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -87,9 +92,10 @@ class AddEventActivity : AppCompatActivity() {
         val tgl = etTanggal.text.toString()
         val loc = etLokasi.text.toString()
         val selectedKategori = spKategori.selectedItem.toString()
+        val strKapasitas = findViewById<EditText>(R.id.etKapasitas).text.toString()
 
-        if (judul.isEmpty() || desc.isEmpty() || stringGambarKecil.isEmpty()) {
-            Toast.makeText(this, "Lengkapi data & pilih gambar!", Toast.LENGTH_SHORT).show()
+        if (judul.isEmpty() || desc.isEmpty() || stringGambarKecil.isEmpty() || strKapasitas.isEmpty()) {
+            Toast.makeText(this, "Lengkapi data!", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -102,6 +108,8 @@ class AddEventActivity : AppCompatActivity() {
             "kategori" to selectedKategori,
             "posterBase64" to stringGambarKecil,
             "uploaderEmail" to auth.currentUser?.email,
+            "capacity" to strKapasitas.toInt(),
+            "registeredCount" to 0,
             "timestamp" to FieldValue.serverTimestamp()
         )
 

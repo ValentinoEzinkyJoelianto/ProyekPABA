@@ -9,7 +9,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
-class EventAdapter(private val listEvent: ArrayList<Event>) : RecyclerView.Adapter<EventAdapter.EventViewHolder>() {
+class EventAdapter(private val listEvent: ArrayList<Event>, private val onItemClick: (Event) -> Unit) : RecyclerView.Adapter<EventAdapter.EventViewHolder>() {
 
     inner class EventViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val tvJudul: TextView = itemView.findViewById(R.id.tvCardJudul)
@@ -25,9 +25,9 @@ class EventAdapter(private val listEvent: ArrayList<Event>) : RecyclerView.Adapt
     override fun onBindViewHolder(holder: EventViewHolder, position: Int) {
         val event = listEvent[position]
         holder.tvJudul.text = event.judul
+        val sisa = event.capacity - event.registeredCount
         holder.tvTanggal.text = "${event.tanggal} • ${event.lokasi}"
 
-        // Decode Base64 ke Gambar
         if (event.posterBase64.isNotEmpty()) {
             try {
                 val decodedBytes = Base64.decode(event.posterBase64, Base64.DEFAULT)
@@ -36,6 +36,9 @@ class EventAdapter(private val listEvent: ArrayList<Event>) : RecyclerView.Adapt
             } catch (e: Exception) {
                 e.printStackTrace()
             }
+        }
+        holder.itemView.setOnClickListener {
+            onItemClick(event)
         }
     }
 

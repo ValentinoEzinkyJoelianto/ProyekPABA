@@ -1,89 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.drawerlayout.widget.DrawerLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/drawerLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <LinearLayout
-        android:id="@+id/topBar"
+    <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp"
-        android:background="#F5F5F5">
+        android:layout_height="match_parent">
 
-        <androidx.appcompat.widget.SearchView
-            android:id="@+id/searchView"
+        <androidx.appcompat.widget.Toolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:background="?attr/colorPrimary"
+            android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
+            app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
+            android:elevation="4dp"/>
+
+        <LinearLayout
+            android:id="@+id/topBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/white"
-            app:queryHint="Cari event..."
-            app:iconifiedByDefault="false"
-            android:theme="@style/Theme.AppCompat.Light"
-            />
+            android:layout_below="@id/toolbar"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:background="#F5F5F5">
 
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
+            <androidx.appcompat.widget.SearchView
+                android:id="@+id/searchView"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:background="@android:color/white"
+                app:queryHint="Cari event..."
+                app:iconifiedByDefault="false"
+                android:theme="@style/Theme.AppCompat.Light" />
 
-                <Button
-                    android:id="@+id/btnFilterSemua"
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:scrollbars="none">
+
+                <LinearLayout
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:text="Semua"
-                    android:textSize="12sp"
-                    android:layout_marginEnd="4dp"/>
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <Button android:id="@+id/btnFilterSemua" android:layout_width="wrap_content" android:layout_height="40dp" android:text="Semua" android:textSize="12sp" android:layout_marginEnd="4dp"/>
+                    <Button android:id="@+id/btnFilterMusik" android:layout_width="wrap_content" android:layout_height="40dp" android:text="Musik" android:textSize="12sp" android:layout_marginEnd="4dp"/>
+                    <Button android:id="@+id/btnFilterWorkshop" android:layout_width="wrap_content" android:layout_height="40dp" android:text="Workshop" android:textSize="12sp" android:layout_marginEnd="4dp"/>
+                    <Button android:id="@+id/btnFilterOlahraga" android:layout_width="wrap_content" android:layout_height="40dp" android:text="Olahraga" android:textSize="12sp" android:layout_marginEnd="4dp"/>
+                </LinearLayout>
+            </HorizontalScrollView>
+        </LinearLayout>
 
-                <Button
-                    android:id="@+id/btnFilterMusik"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:text="Musik"
-                    android:textSize="12sp"
-                    android:layout_marginEnd="4dp"/>
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvEvents"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_below="@id/topBar"
+            android:padding="8dp"
+            android:clipToPadding="false"/>
 
-                <Button
-                    android:id="@+id/btnFilterWorkshop"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:text="Workshop"
-                    android:textSize="12sp"
-                    android:layout_marginEnd="4dp"/>
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fabAdd"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:layout_alignParentEnd="true"
+            android:layout_margin="24dp"
+            android:src="@android:drawable/ic_input_add" />
+    </RelativeLayout>
 
-                <Button
-                    android:id="@+id/btnFilterOlahraga"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:text="Olahraga"
-                    android:textSize="12sp"
-                    android:layout_marginEnd="4dp"/>
-
-            </LinearLayout>
-        </HorizontalScrollView>
-    </LinearLayout>
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvEvents"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@id/topBar"
-        android:padding="8dp"
-        android:clipToPadding="false"/>
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAdd"
+    <com.google.android.material.navigation.NavigationView
+        android:id="@+id/navView"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
-        android:layout_alignParentEnd="true"
-        android:layout_margin="24dp"
-        android:src="@android:drawable/ic_input_add" />
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        app:headerLayout="@layout/nav_header"
+        app:menu="@menu/drawer_menu" />
 
-</RelativeLayout>
+</androidx.drawerlayout.widget.DrawerLayout>

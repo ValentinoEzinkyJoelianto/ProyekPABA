@@ -40,8 +40,12 @@ class RegisterActivity : AppCompatActivity() {
             }
         }
 
+        val btnBack = findViewById<Button>(R.id.btnBackRegister)
+        btnBack.setOnClickListener {
+            finish()
+        }
+
         tvLogin.setOnClickListener {
-            // Pindah ke halaman Login
             finish()
         }
     }

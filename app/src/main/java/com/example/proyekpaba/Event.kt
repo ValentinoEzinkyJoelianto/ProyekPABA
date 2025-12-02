@@ -1,6 +1,7 @@
 package com.example.proyekpaba
 
 import com.google.firebase.Timestamp
+import java.io.Serializable
 
 data class Event(
     var id: String = "",
@@ -11,5 +12,9 @@ data class Event(
     val kategori: String = "",
     val posterBase64: String = "",
     val uploaderEmail: String = "",
-    val timestamp: Timestamp? = null
-)
+    val capacity: Int = 0,
+    val registeredCount: Int = 0,
+) : Serializable {
+    @Transient
+    var timestamp: Timestamp? = null
+}

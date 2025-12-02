@@ -9,6 +9,16 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <ImageButton
+            android:id="@+id/btnBackAdd"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@android:drawable/ic_menu_close_clear_cancel"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Batal"
+            android:layout_gravity="start"
+            android:layout_marginBottom="16dp"/>
+
         <ImageView
             android:id="@+id/ivPosterPreview"
             android:layout_width="match_parent"
@@ -63,6 +73,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Lokasi"
+            android:layout_marginTop="8dp"/>
+
+        <EditText
+            android:id="@+id/etKapasitas"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Kapasitas Peserta (Angka)"
+            android:inputType="number"
             android:layout_marginTop="8dp"/>
 
         <Button
