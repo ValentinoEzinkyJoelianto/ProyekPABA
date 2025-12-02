@@ -14,6 +14,7 @@ data class Event(
     val uploaderEmail: String = "",
     val capacity: Int = 0,
     val registeredCount: Int = 0,
+    val participants: ArrayList<String> = arrayListOf()
 ) : Serializable {
     @Transient
     var timestamp: Timestamp? = null

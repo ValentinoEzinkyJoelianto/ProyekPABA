@@ -6,6 +6,10 @@
             android:icon="@android:drawable/ic_menu_my_calendar"
             android:title="Home (Feed)" />
 
+        <item
+            android:id="@+id/nav_my_events"
+            android:icon="@android:drawable/ic_menu_agenda"
+            android:title="My Events" />
     </group>
 
     <item android:title="Akun">

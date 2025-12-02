@@ -72,7 +72,16 @@ class MainActivity : AppCompatActivity() {
             when (menuItem.itemId) {
                 R.id.nav_home -> {
                     // Sudah di home, tutup aja drawer
+                    drawerLayout.closeDrawer(GravityCompat.START)
                 }
+
+                // --- BAGIAN INI SUDAH DITAMBAHKAN ---
+                R.id.nav_my_events -> {
+                    val intent = Intent(this, MyEventsActivity::class.java)
+                    startActivity(intent)
+                }
+                // ------------------------------------
+
                 R.id.nav_logout -> {
                     // LOGIKA LOGOUT DI SINI
                     FirebaseAuth.getInstance().signOut()
@@ -86,7 +95,7 @@ class MainActivity : AppCompatActivity() {
             true
         }
 
-        // --- SETUP KOMPONEN LAIN (SAMA SEPERTI SEBELUMNYA) ---
+        // --- SETUP KOMPONEN LAIN ---
         val rvEvents = findViewById<RecyclerView>(R.id.rvEvents)
         val fabAdd = findViewById<FloatingActionButton>(R.id.fabAdd)
         val searchView = findViewById<SearchView>(R.id.searchView)
@@ -113,6 +122,7 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
         })
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 // Cek apakah Drawer sedang terbuka?
@@ -131,7 +141,6 @@ class MainActivity : AppCompatActivity() {
         loadData()
     }
 
-    // (Fungsi Helper biar onCreate ga kepenuhan)
     private fun setupFilterButtons() {
         val btnSemua = findViewById<Button>(R.id.btnFilterSemua)
         val btnMusik = findViewById<Button>(R.id.btnFilterMusik)
@@ -149,7 +158,6 @@ class MainActivity : AppCompatActivity() {
         btnOlahraga.setOnClickListener { filterListener("Olahraga") }
     }
 
-    // Gunakan fungsi loadData() dan filterList() yang sudah ada sebelumnya...
     private fun loadData() {
         db.collection("events")
             .orderBy("timestamp", Query.Direction.DESCENDING)
