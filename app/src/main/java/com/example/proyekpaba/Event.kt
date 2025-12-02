@@ -1,0 +1,15 @@
+package com.example.proyekpaba
+
+import com.google.firebase.Timestamp
+
+data class Event(
+    var id: String = "",
+    val judul: String = "",
+    val deskripsi: String = "",
+    val tanggal: String = "",
+    val lokasi: String = "",
+    val kategori: String = "",
+    val posterBase64: String = "",
+    val uploaderEmail: String = "",
+    val timestamp: Timestamp? = null
+)
