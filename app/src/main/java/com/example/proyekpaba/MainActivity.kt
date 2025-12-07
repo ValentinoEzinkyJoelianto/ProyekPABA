@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
@@ -15,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationView
+import com.google.android.material.tabs.TabLayout
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -28,15 +30,12 @@ class MainActivity : AppCompatActivity() {
     private var listEventDisplay = ArrayList<Event>()
     private var currentSearchText = ""
     private var currentCategory = "Semua"
-
-    // Variabel untuk Drawer
     private lateinit var drawerLayout: DrawerLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Cek Login
         if (FirebaseAuth.getInstance().currentUser == null) {
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
@@ -45,13 +44,12 @@ class MainActivity : AppCompatActivity() {
 
         db = FirebaseFirestore.getInstance()
 
-        // --- SETUP DRAWER & TOOLBAR ---
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
-        setSupportActionBar(toolbar) // Mengganti Action Bar bawaan dengan Toolbar kita
+        setSupportActionBar(toolbar)
 
         drawerLayout = findViewById(R.id.drawerLayout)
         val navView = findViewById<NavigationView>(R.id.navView)
-        val headerView = navView.getHeaderView(0) // Ambil header urutan pertama
+        val headerView = navView.getHeaderView(0)
         val tvHeaderEmail = headerView.findViewById<TextView>(R.id.tvHeaderEmail)
         val currentUser = FirebaseAuth.getInstance().currentUser
 
@@ -59,7 +57,6 @@ class MainActivity : AppCompatActivity() {
             tvHeaderEmail.text = currentUser.email
         }
 
-        // Membuat tombol garis tiga (Hamburger) berputar saat diklik
         val toggle = ActionBarDrawerToggle(
             this, drawerLayout, toolbar,
             R.string.navigation_drawer_open, R.string.navigation_drawer_close
@@ -67,23 +64,11 @@ class MainActivity : AppCompatActivity() {
         drawerLayout.addDrawerListener(toggle)
         toggle.syncState()
 
-        // Handle Klik Menu di Sidebar
         navView.setNavigationItemSelectedListener { menuItem ->
             when (menuItem.itemId) {
-                R.id.nav_home -> {
-                    // Sudah di home, tutup aja drawer
-                    drawerLayout.closeDrawer(GravityCompat.START)
-                }
-
-                // --- BAGIAN INI SUDAH DITAMBAHKAN ---
-                R.id.nav_my_events -> {
-                    val intent = Intent(this, MyEventsActivity::class.java)
-                    startActivity(intent)
-                }
-                // ------------------------------------
-
+                R.id.nav_home -> drawerLayout.closeDrawer(GravityCompat.START)
+                R.id.nav_my_events -> startActivity(Intent(this, MyEventsActivity::class.java))
                 R.id.nav_logout -> {
-                    // LOGIKA LOGOUT DI SINI
                     FirebaseAuth.getInstance().signOut()
                     val intent = Intent(this, LoginActivity::class.java)
                     intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -95,10 +80,8 @@ class MainActivity : AppCompatActivity() {
             true
         }
 
-        // --- SETUP KOMPONEN LAIN ---
         val rvEvents = findViewById<RecyclerView>(R.id.rvEvents)
         val fabAdd = findViewById<FloatingActionButton>(R.id.fabAdd)
-        val searchView = findViewById<SearchView>(R.id.searchView)
         rvEvents.layoutManager = LinearLayoutManager(this)
 
         eventAdapter = EventAdapter(listEventDisplay) { event ->
@@ -108,14 +91,36 @@ class MainActivity : AppCompatActivity() {
         }
         rvEvents.adapter = eventAdapter
 
-        setupFilterButtons()
+        val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
+        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab?) {
+                val searchView = findViewById<SearchView>(R.id.searchView)
+                searchView.setQuery("", false)
+                searchView.clearFocus()
+                currentSearchText = ""
+
+                when (tab?.position) {
+                    0 -> loadEvents(showFinished = false)
+                    1 -> loadEvents(showFinished = true)
+                }
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab?) {}
+            override fun onTabReselected(tab: TabLayout.Tab?) {}
+        })
 
         fabAdd.setOnClickListener {
-            startActivity(Intent(this, AddEventActivity::class.java))
+            startActivity(Intent(this, FormEventActivity::class.java))
         }
 
+        val searchView = findViewById<SearchView>(R.id.searchView)
+
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
-            override fun onQueryTextSubmit(query: String?): Boolean = false
+            override fun onQueryTextSubmit(query: String?): Boolean {
+                currentSearchText = query ?: ""
+                filterList()
+                return false
+            }
+
             override fun onQueryTextChange(newText: String?): Boolean {
                 currentSearchText = newText ?: ""
                 filterList()
@@ -123,24 +128,60 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        setupFilterButtons()
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                // Cek apakah Drawer sedang terbuka?
                 if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
-                    // Jika ya, tutup drawer
                     drawerLayout.closeDrawer(GravityCompat.START)
                 } else {
-                    // Jika tidak, biarkan sistem menangani Back
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
-                    isEnabled = true
                 }
             }
         })
-
-        loadData()
+        loadEvents()
     }
 
+    private fun loadEvents(keyword: String = "", sortBy: String = "Terbaru", showFinished: Boolean = false) {
+        val db = FirebaseFirestore.getInstance()
+        var query: Query = db.collection("events")
+
+        if (keyword.isNotEmpty()) {
+            query = query.whereGreaterThanOrEqualTo("judul", keyword)
+                .whereLessThanOrEqualTo("judul", keyword + "\uf8ff")
+        }
+
+        val currentTime = System.currentTimeMillis() - 86400000
+
+        if (showFinished) {
+            query = query.whereLessThan("dateTimestamp", currentTime)
+        } else {
+            query = query.whereGreaterThan("dateTimestamp", currentTime)
+        }
+
+        if (sortBy == "Terbaru") {
+            query = query.orderBy("dateTimestamp", Query.Direction.DESCENDING)
+        } else {
+            query = query.orderBy("dateTimestamp", Query.Direction.ASCENDING)
+        }
+
+        query.get()
+            .addOnSuccessListener { documents ->
+                listEventMaster.clear()
+                for (doc in documents) {
+                    val event = doc.toObject(Event::class.java)
+                    event.id = doc.id
+                    if (event.judul.isNotEmpty()) {
+                        listEventMaster.add(event)
+                    }
+                }
+                filterList()
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
     private fun setupFilterButtons() {
         val btnSemua = findViewById<Button>(R.id.btnFilterSemua)
         val btnMusik = findViewById<Button>(R.id.btnFilterMusik)

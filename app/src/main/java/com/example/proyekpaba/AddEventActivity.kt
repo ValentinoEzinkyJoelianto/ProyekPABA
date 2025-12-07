@@ -22,8 +22,6 @@ class AddEventActivity : AppCompatActivity() {
 
     private lateinit var db: FirebaseFirestore
     private lateinit var auth: FirebaseAuth
-
-    // UI Elements
     private lateinit var ivPoster: ImageView
     private lateinit var etJudul: EditText
     private lateinit var etDeskripsi: EditText
@@ -59,22 +57,14 @@ class AddEventActivity : AppCompatActivity() {
         btnSimpan.setOnClickListener {
             simpanData()
         }
-
-        val btnBack = findViewById<android.widget.ImageButton>(R.id.btnBackAdd)
-        btnBack.setOnClickListener {
-            finish()
-        }
     }
 
     private val getContent = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             val inputStream = contentResolver.openInputStream(uri)
             val originalBitmap = BitmapFactory.decodeStream(inputStream)
-            // Resize gambar biar gak berat di Firestore
             val scaledBitmap = Bitmap.createScaledBitmap(originalBitmap, 400, 300, true)
             ivPoster.setImageBitmap(scaledBitmap)
-
-            // Ubah ke Base64 String
             stringGambarKecil = bitmapToBase64(scaledBitmap)
         }
     }
@@ -99,7 +89,6 @@ class AddEventActivity : AppCompatActivity() {
             return
         }
 
-        // Siapkan Data
         val eventData = hashMapOf(
             "judul" to judul,
             "deskripsi" to desc,
@@ -116,7 +105,7 @@ class AddEventActivity : AppCompatActivity() {
         db.collection("events").add(eventData)
             .addOnSuccessListener {
                 Toast.makeText(this, "Event Berhasil Disimpan!", Toast.LENGTH_SHORT).show()
-                finish() // Kembali ke menu utama
+                finish()
             }
             .addOnFailureListener {
                 Toast.makeText(this, "Gagal: ${it.message}", Toast.LENGTH_SHORT).show()

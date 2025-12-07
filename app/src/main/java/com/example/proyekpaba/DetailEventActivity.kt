@@ -1,9 +1,11 @@
 package com.example.proyekpaba
 
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.util.Base64
 import android.util.Log
+import android.view.View
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
@@ -13,76 +15,95 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
 class DetailEventActivity : AppCompatActivity() {
-
+    private lateinit var event: Event
     private lateinit var db: FirebaseFirestore
     private lateinit var auth: FirebaseAuth
     private var eventId: String = ""
-    private var isRegistered = false // Status user saat ini
-
+    private var isRegistered = false
     private lateinit var btnAction: Button
     private lateinit var tvKapasitas: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_detail_event)
-
         db = FirebaseFirestore.getInstance()
         auth = FirebaseAuth.getInstance()
+        val tempEvent = intent.getParcelableExtra<Event>("extra_event")
 
-        // 1. Terima Data dari Intent
-        val event = intent.getSerializableExtra("extra_event") as? Event
-        if (event == null) {
+        if (tempEvent != null) {
+            event = tempEvent
+            eventId = event.id
+        } else {
+            Toast.makeText(this, "Gagal memuat data event", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
-        eventId = event.id
 
-        // 2. Setup UI Awal
         val ivPoster = findViewById<ImageView>(R.id.ivDetailPoster)
         val tvJudul = findViewById<TextView>(R.id.tvDetailJudul)
         val tvInfo = findViewById<TextView>(R.id.tvDetailInfo)
         val tvDesc = findViewById<TextView>(R.id.tvDetailDesc)
-        tvKapasitas = findViewById<TextView>(R.id.tvDetailKapasitas)
+        tvKapasitas = findViewById(R.id.tvDetailKapasitas)
         btnAction = findViewById(R.id.btnAction)
 
         tvJudul.text = event.judul
-        tvInfo.text = "${event.tanggal} • ${event.lokasi} • ${event.kategori}"
+        tvInfo.text = "${event.kategori} • ${event.lokasi}"
         tvDesc.text = event.deskripsi
-        updateCapacityUI(event.registeredCount, event.capacity)
+        tvKapasitas.text = "Sisa Kuota: ${event.capacity - event.registeredCount}"
 
-        // Decode Gambar
         if (event.posterBase64.isNotEmpty()) {
-            val decodedBytes = Base64.decode(event.posterBase64, Base64.DEFAULT)
-            val bitmap = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
-            ivPoster.setImageBitmap(bitmap)
-        }
-
-        // 3. Cek Status Pendaftaran User (Apakah sudah daftar?)
-        checkRegistrationStatus()
-
-        // 4. Listener Tombol
-        btnAction.setOnClickListener {
-            if (isRegistered) {
-                cancelRegistration() // Kalau sudah daftar -> Batal
-            } else {
-                registerEvent() // Kalau belum -> Daftar
+            try {
+                val decodedString = android.util.Base64.decode(event.posterBase64, android.util.Base64.DEFAULT)
+                val decodedByte = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.size)
+                ivPoster.setImageBitmap(decodedByte)
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
         }
 
-        val btnBack = findViewById<android.widget.ImageButton>(R.id.btnBackDetail)
-        btnBack.setOnClickListener {
-            finish()
+        val currentUserEmail = auth.currentUser?.email
+        val btnEdit = findViewById<Button>(R.id.btnEditEvent)
+        val currentTime = System.currentTimeMillis() - 86400000
+        val isEventFinished = event.dateTimestamp < currentTime
+
+        if (currentUserEmail == event.uploaderEmail) {
+            btnEdit.visibility = View.VISIBLE
+            btnAction.visibility = View.GONE
+
+            btnEdit.isEnabled = true
+
+            btnEdit.setOnClickListener {
+                val intent = Intent(this, FormEventActivity::class.java)
+                intent.putExtra("extra_event", event)
+                intent.putExtra("is_edit_mode", true)
+                startActivity(intent)
+            }
+        } else {
+            btnEdit.visibility = View.GONE
+            btnAction.visibility = View.VISIBLE
+
+            if (isEventFinished) {
+                btnAction.isEnabled = false
+                btnAction.text = "Event Telah Selesai"
+                btnAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.GRAY)
+            } else {
+                btnAction.isEnabled = true
+                checkRegistrationStatus()
+
+                btnAction.setOnClickListener {
+                    if (isRegistered) cancelRegistration() else registerEvent()
+                }
+            }
         }
+        refreshEventData()
     }
 
     private fun updateCapacityUI(current: Int, max: Int) {
         tvKapasitas.text = "Terisi: $current / $max Peserta"
     }
 
-    // --- FUNGSI CEK STATUS ---
     private fun checkRegistrationStatus() {
         val userId = auth.currentUser!!.uid
-        // Cek di subcollection 'attendees'
         db.collection("events").document(eventId).collection("attendees").document(userId)
             .get()
             .addOnSuccessListener { document ->
@@ -98,42 +119,43 @@ class DetailEventActivity : AppCompatActivity() {
             }
     }
 
-    // --- TRANSACTION: DAFTAR EVENT ---
     private fun registerEvent() {
         val userId = auth.currentUser!!.uid
         val userEmail = auth.currentUser!!.email ?: ""
-        val eventRef = db.collection("events").document(eventId)
+        val eventRef = db.collection("events").document(event.id)
         val attendeeRef = eventRef.collection("attendees").document(userId)
 
         db.runTransaction { transaction ->
-            val snapshot = transaction.get(eventRef)
-            val capacity = snapshot.getLong("capacity") ?: 0
-            val currentRegistered = snapshot.getLong("registeredCount") ?: 0
+            val eventSnapshot = transaction.get(eventRef)
+            val attendeeSnapshot = transaction.get(attendeeRef)
 
-            // Validasi Kapasitas
+            val capacity = eventSnapshot.getLong("capacity") ?: 0
+            val currentRegistered = eventSnapshot.getLong("registeredCount") ?: 0
+
+            if (attendeeSnapshot.exists()) {
+                throw Exception("Anda sudah terdaftar di event ini!")
+            }
+
             if (currentRegistered >= capacity) {
                 throw Exception("Event Penuh!")
             }
 
-            // 1. Tambah Counter (+1)
             transaction.update(eventRef, "registeredCount", currentRegistered + 1)
 
-            // 2. Masukkan data ke subcollection attendees
             val attendeeData = hashMapOf(
                 "email" to userEmail,
                 "joinedAt" to com.google.firebase.Timestamp.now()
             )
             transaction.set(attendeeRef, attendeeData)
+
         }.addOnSuccessListener {
             Toast.makeText(this, "Berhasil Mendaftar!", Toast.LENGTH_SHORT).show()
             checkRegistrationStatus()
-            refreshEventData() // Update tampilan angka terbaru
+            refreshEventData()
         }.addOnFailureListener { e ->
             Toast.makeText(this, "Gagal: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
-
-    // --- TRANSACTION: BATAL DAFTAR ---
     private fun cancelRegistration() {
         val userId = auth.currentUser!!.uid
         val eventRef = db.collection("events").document(eventId)
@@ -143,12 +165,10 @@ class DetailEventActivity : AppCompatActivity() {
             val snapshot = transaction.get(eventRef)
             val currentRegistered = snapshot.getLong("registeredCount") ?: 0
 
-            // 1. Kurangi Counter (-1)
             if (currentRegistered > 0) {
                 transaction.update(eventRef, "registeredCount", currentRegistered - 1)
             }
 
-            // 2. Hapus data dari subcollection
             transaction.delete(attendeeRef)
         }.addOnSuccessListener {
             Toast.makeText(this, "Pendaftaran Dibatalkan", Toast.LENGTH_SHORT).show()
@@ -160,10 +180,18 @@ class DetailEventActivity : AppCompatActivity() {
     }
 
     private fun refreshEventData() {
-        db.collection("events").document(eventId).get().addOnSuccessListener {
-            val current = it.getLong("registeredCount")?.toInt() ?: 0
-            val max = it.getLong("capacity")?.toInt() ?: 0
-            updateCapacityUI(current, max)
+        val eventRef = db.collection("events").document(eventId)
+        eventRef.get().addOnSuccessListener { eventDoc ->
+            val max = eventDoc.getLong("capacity")?.toInt() ?: 0
+            eventRef.collection("attendees").get()
+                .addOnSuccessListener { attendeesSnapshot ->
+                    val realCount = attendeesSnapshot.size()
+                    updateCapacityUI(realCount, max)
+                    val savedCount = eventDoc.getLong("registeredCount")?.toInt() ?: 0
+                    if (savedCount != realCount) {
+                        eventRef.update("registeredCount", realCount)
+                    }
+                }
         }
     }
 }

@@ -40,11 +40,6 @@ class RegisterActivity : AppCompatActivity() {
             }
         }
 
-        val btnBack = findViewById<Button>(R.id.btnBackRegister)
-        btnBack.setOnClickListener {
-            finish()
-        }
-
         tvLogin.setOnClickListener {
             finish()
         }
@@ -54,20 +49,17 @@ class RegisterActivity : AppCompatActivity() {
         auth.createUserWithEmailAndPassword(email, pass)
             .addOnSuccessListener { task ->
                 val userId = task.user?.uid
-                // Simpan data user ke Firestore
                 val userMap = hashMapOf(
                     "nama" to nama,
                     "email" to email,
-                    "role" to "user" // Default role user biasa
+                    "role" to "user"
                 )
 
                 if (userId != null) {
                     db.collection("users").document(userId).set(userMap)
                         .addOnSuccessListener {
                             Toast.makeText(this, "Register Berhasil!", Toast.LENGTH_SHORT).show()
-                            // Langsung masuk ke Main Menu
                             val intent = Intent(this, MainActivity::class.java)
-                            // Clear history agar user tidak bisa back ke halaman register
                             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                             startActivity(intent)
                             finish()

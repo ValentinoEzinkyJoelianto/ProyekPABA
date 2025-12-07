@@ -18,15 +18,6 @@
                 android:layout_height="250dp"
                 android:scaleType="centerCrop"
                 android:src="@android:drawable/ic_menu_gallery" />
-
-            <ImageButton
-                android:id="@+id/btnBackDetail"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:layout_margin="16dp"
-                android:src="@android:drawable/ic_menu_revert"
-                android:background="@drawable/circle_background"
-                android:elevation="4dp" />
         </FrameLayout>
 
         <LinearLayout
@@ -73,6 +64,14 @@
                 android:layout_height="wrap_content"
                 android:text="Isi deskripsi lengkap..."
                 android:layout_marginTop="4dp"/>
+
+            <Button
+                android:id="@+id/btnEditEvent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Edit Event"
+                android:backgroundTint="#FFC107"
+                android:layout_marginTop="8dp"/>
 
             <Button
                 android:id="@+id/btnAction"

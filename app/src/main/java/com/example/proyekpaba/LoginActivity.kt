@@ -19,7 +19,6 @@ class LoginActivity : AppCompatActivity() {
 
         auth = FirebaseAuth.getInstance()
 
-        // Cek apakah user sudah login sebelumnya? Langsung lempar ke Main
         if (auth.currentUser != null) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()

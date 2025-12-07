@@ -26,43 +26,64 @@ class MyEventsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_my_events) // Pastikan layout XML sudah dibuat (lihat Langkah 4)
+        setContentView(R.layout.activity_my_events)
 
         rvEvents = findViewById(R.id.rvMyEvents)
-        progressBar = findViewById(R.id.progressBar) // Tambahkan ProgressBar di XML nanti
+        progressBar = findViewById(R.id.progressBar)
         val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
 
-        // Setup Adapter
+        // --- UPDATE DI SINI ---
         eventAdapter = EventAdapter(listEvents) { event ->
-            // Klik item -> Ke Detail
-            val intent = Intent(this, DetailEventActivity::class.java)
-            intent.putExtra("extra_event", event)
-            startActivity(intent)
+            // Cek Tab mana yang sedang aktif
+            val currentTabPosition = tabLayout.selectedTabPosition
+
+            if (currentTabPosition == 0) {
+                // TAB 0: ORGANIZER -> Buka Daftar Peserta
+                val intent = Intent(this, ParticipantListActivity::class.java)
+                intent.putExtra("extra_event", event)
+                startActivity(intent)
+            } else {
+                // TAB 1: PARTICIPANT -> Buka Detail Event (Seperti biasa)
+                val intent = Intent(this, DetailEventActivity::class.java)
+                intent.putExtra("extra_event", event)
+                startActivity(intent)
+            }
         }
+        // ----------------------
+
         rvEvents.layoutManager = LinearLayoutManager(this)
         rvEvents.adapter = eventAdapter
 
-        // Cek Login
+        // ... Sisa kode ke bawah (Cek Login, load data, tab listener) SAMA PERSIS ...
         if (currentUser == null) {
             Toast.makeText(this, "Harap login terlebih dahulu", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
-        // Default Load: Organizer
-        loadOrganizerEvents()
-
-        // Tab Listener
         tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) {
                 when (tab?.position) {
-                    0 -> loadOrganizerEvents()   // Tab Kiri: Organizer
-                    1 -> loadParticipantEvents() // Tab Kanan: Participant
+                    0 -> loadOrganizerEvents()
+                    1 -> loadParticipantEvents()
                 }
             }
             override fun onTabUnselected(tab: TabLayout.Tab?) {}
             override fun onTabReselected(tab: TabLayout.Tab?) {}
         })
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        // Cek tab mana yang sedang aktif saat ini
+        val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
+
+        if (tabLayout.selectedTabPosition == 0) {
+            loadOrganizerEvents()   // Jika di tab Organizer, refresh data organizer
+        } else {
+            loadParticipantEvents() // Jika di tab Participant, refresh data participant
+        }
     }
 
     private fun loadOrganizerEvents() {
@@ -95,22 +116,47 @@ class MyEventsActivity : AppCompatActivity() {
         showLoading(true)
         val email = currentUser?.email ?: ""
 
-        // QUERY 2: Ambil event dimana array 'participants' berisi email saya
-        db.collection("events")
-            .whereArrayContains("participants", email)
+        db.collectionGroup("attendees")
+            .whereEqualTo("email", email)
             .get()
-            .addOnSuccessListener { documents ->
-                listEvents.clear()
-                for (doc in documents) {
-                    val event = doc.toObject(Event::class.java)
-                    event.id = doc.id
-                    listEvents.add(event)
+            .addOnSuccessListener { querySnapshot ->
+                if (querySnapshot.isEmpty) {
+                    listEvents.clear()
+                    eventAdapter.notifyDataSetChanged()
+                    showLoading(false)
+                    return@addOnSuccessListener
                 }
-                eventAdapter.notifyDataSetChanged()
-                showLoading(false)
+
+                val tasks = ArrayList<com.google.android.gms.tasks.Task<com.google.firebase.firestore.DocumentSnapshot>>()
+
+                for (doc in querySnapshot) {
+                    val eventRef = doc.reference.parent.parent
+
+                    if (eventRef != null) {
+                        tasks.add(eventRef.get())
+                    }
+                }
+
+                com.google.android.gms.tasks.Tasks.whenAllSuccess<com.google.firebase.firestore.DocumentSnapshot>(tasks)
+                    .addOnSuccessListener { eventSnapshots ->
+                        listEvents.clear()
+                        for (eventDoc in eventSnapshots) {
+                            val event = eventDoc.toObject(Event::class.java)
+                            if (event != null) {
+                                event.id = eventDoc.id
+                                listEvents.add(event)
+                            }
+                        }
+                        eventAdapter.notifyDataSetChanged()
+                        showLoading(false)
+                    }
+                    .addOnFailureListener { e ->
+                        Toast.makeText(this, "Gagal mengambil detail event: ${e.message}", Toast.LENGTH_SHORT).show()
+                        showLoading(false)
+                    }
             }
             .addOnFailureListener { e ->
-                Toast.makeText(this, "Gagal memuat data: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Gagal memuat list peserta: ${e.message}", Toast.LENGTH_SHORT).show()
                 showLoading(false)
             }
     }
