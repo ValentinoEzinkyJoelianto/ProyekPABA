@@ -81,6 +81,24 @@
                 android:layout_marginTop="32dp"
                 android:backgroundTint="@android:color/holo_blue_dark"/>
 
+            <TextView
+                android:id="@+id/tvLabelPeserta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Daftar Peserta"
+                android:textStyle="bold"
+                android:layout_marginTop="24dp"
+                android:visibility="gone"/>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvParticipantsDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="100dp"
+                android:layout_marginTop="8dp"
+                android:nestedScrollingEnabled="false"
+                android:visibility="gone"/>
+
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

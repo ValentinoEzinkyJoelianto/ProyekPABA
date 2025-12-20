@@ -84,11 +84,11 @@ class MainActivity : AppCompatActivity() {
         val fabAdd = findViewById<FloatingActionButton>(R.id.fabAdd)
         rvEvents.layoutManager = LinearLayoutManager(this)
 
-        eventAdapter = EventAdapter(listEventDisplay) { event ->
+        eventAdapter = EventAdapter(listEventDisplay, { event ->
             val intent = Intent(this, DetailEventActivity::class.java)
             intent.putExtra("extra_event", event)
             startActivity(intent)
-        }
+        })
         rvEvents.adapter = eventAdapter
 
         val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
