@@ -1,84 +1,164 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="16dp">
+    android:background="#F8F9FA"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
-
-        <ImageView
-            android:id="@+id/ivPosterPreview"
-            android:layout_width="match_parent"
-            android:layout_height="200dp"
-            android:background="#E0E0E0"
-            android:scaleType="centerCrop"
-            android:src="@android:drawable/ic_menu_camera" />
-
-        <Button
-            android:id="@+id/btnPilihGambar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Pilih Poster"
-            android:layout_marginBottom="16dp"/>
+        android:orientation="vertical"
+        android:padding="24dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Pilih Kategori Event:"
-            android:layout_marginTop="16dp"/>
+            android:layout_marginBottom="24dp"
+            android:text="Buat Event Baru"
+            android:textColor="#212121"
+            android:textSize="24sp"
+            android:textStyle="bold" />
 
-        <Spinner
-            android:id="@+id/spKategori"
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginBottom="8dp"
-            android:background="@android:drawable/btn_dropdown"/>
+            android:layout_height="200dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="#DDDDDD"
+            app:strokeWidth="1dp">
 
-        <EditText
-            android:id="@+id/etJudul"
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <ImageView
+                    android:id="@+id/ivPosterPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@android:drawable/ic_menu_camera"
+                    app:tint="#BDBDBD" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPilihGambar"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|end"
+                    android:layout_margin="8dp"
+                    android:backgroundTint="#80000000"
+                    android:text="Ubah Poster"
+                    android:textColor="@android:color/white"
+                    app:icon="@android:drawable/ic_menu_camera"
+                    app:iconTint="@android:color/white" />
+            </FrameLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="24dp" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Judul Event" />
+            android:layout_marginBottom="16dp"
+            android:hint="Judul Event"
+            app:startIconDrawable="@android:drawable/ic_menu_edit">
 
-        <EditText
-            android:id="@+id/etDeskripsi"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etJudul"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:hint="Pilih Kategori"
+            app:startIconDrawable="@android:drawable/ic_menu_agenda">
+
+            <AutoCompleteTextView
+                android:id="@+id/spKategori"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
             android:hint="Deskripsi Singkat"
-            android:layout_marginTop="8dp"/>
+            app:startIconDrawable="@android:drawable/ic_menu_info_details">
 
-        <EditText
-            android:id="@+id/etTanggal"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etDeskripsi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top"
+                android:inputType="textMultiLine"
+                android:lines="3" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
             android:hint="Tanggal (DD-MM-YYYY)"
-            android:inputType="date"
-            android:layout_marginTop="8dp"/>
+            app:startIconDrawable="@android:drawable/ic_menu_my_calendar">
 
-        <EditText
-            android:id="@+id/etLokasi"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etTanggal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:focusable="false"
+                android:inputType="date" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
             android:hint="Lokasi"
-            android:layout_marginTop="8dp"/>
+            app:startIconDrawable="@android:drawable/ic_menu_mylocation">
 
-        <EditText
-            android:id="@+id/etKapasitas"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etLokasi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Kapasitas Peserta (Angka)"
-            android:inputType="number"
-            android:layout_marginTop="8dp"/>
+            android:layout_marginBottom="32dp"
+            android:hint="Kapasitas Peserta"
+            app:startIconDrawable="@android:drawable/ic_menu_slideshow">
 
-        <Button
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etKapasitas"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSimpanEvent"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
             android:text="Simpan Event"
-            android:backgroundTint="@android:color/holo_blue_dark"
-            android:layout_marginTop="24dp"/>
+            android:textAllCaps="false"
+            android:textSize="16sp"
+            app:cornerRadius="12dp" />
+
     </LinearLayout>
 </ScrollView>
