@@ -95,6 +95,12 @@ class DetailEventActivity : AppCompatActivity() {
             tvLabelPeserta.visibility = View.VISIBLE
             rvParticipants.visibility = View.VISIBLE
 
+            btnEditEvent.setOnClickListener {
+                val intent = Intent(this, EditEventActivity::class.java)
+                intent.putExtra("extra_event", event)
+                startActivity(intent)
+            }
+
             loadAttendees(event.id) // Hanya pemilik yang bisa tarik data peserta
         } else {
             // MODE PARTICIPANT

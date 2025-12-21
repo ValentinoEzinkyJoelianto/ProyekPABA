@@ -39,6 +39,9 @@
             android:name=".DetailEventActivity"
             android:exported="false" />
         <activity
+            android:name=".EditEventActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:exported="false" />
         <activity
@@ -48,7 +51,7 @@
             android:name=".RegisterActivity"
             android:exported="false" />
         <activity
-            android:name=".LoginActivity"
+            android:name="com.example.proyekpaba.LoginActivity"
             android:exported="true" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
