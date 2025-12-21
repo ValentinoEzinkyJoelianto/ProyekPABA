@@ -23,6 +23,7 @@ class EventAdapter(
         val tvTanggal: TextView = itemView.findViewById(R.id.tvCardTanggal)
         val ivPoster: ImageView = itemView.findViewById(R.id.ivCardPoster)
         val btnEdit: Button? = itemView.findViewById(R.id.btnEditEvent)
+        val tvKategori: TextView = itemView.findViewById(R.id.tvCardCategory)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): EventViewHolder {
@@ -34,6 +35,7 @@ class EventAdapter(
         val event = listEvent[position]
         holder.tvJudul.text = event.judul
         holder.tvTanggal.text = "${event.tanggal} • ${event.lokasi}"
+        holder.tvKategori.text = event.kategori
 
         if (!event.posterBase64.isNullOrEmpty()) {
             try {
