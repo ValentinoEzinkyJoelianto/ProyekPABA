@@ -11,7 +11,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 
 class ParticipantListActivity : AppCompatActivity() {
 
-    private val participantList = ArrayList<String>() // List string buat nampung email
+    private val participantList = ArrayList<String>()
     private lateinit var adapter: SimpleParticipantAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {

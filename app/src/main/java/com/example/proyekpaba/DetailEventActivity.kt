@@ -39,18 +39,14 @@ class DetailEventActivity : AppCompatActivity() {
         db = FirebaseFirestore.getInstance()
         auth = FirebaseAuth.getInstance()
 
-        // 1. Ambil Data dari Intent
         val tempEvent = intent.getParcelableExtra<Event>("extra_event")
-        if (tempEvent != null) {
-            event = tempEvent
-            eventId = event.id
-        } else {
-            Toast.makeText(this, "Gagal memuat data event", Toast.LENGTH_SHORT).show()
+        if (tempEvent == null) {
             finish()
             return
         }
+        event = tempEvent
+        eventId = event.id
 
-        // 2. Inisialisasi View
         val ivPoster = findViewById<ImageView>(R.id.ivDetailPoster)
         val tvJudul = findViewById<TextView>(R.id.tvDetailJudul)
         val tvInfo = findViewById<TextView>(R.id.tvDetailInfo)
@@ -61,43 +57,38 @@ class DetailEventActivity : AppCompatActivity() {
         tvLabelPeserta = findViewById<TextView>(R.id.tvLabelPeserta)
         rvParticipants = findViewById(R.id.rvParticipantsDetail)
 
-        // 3. Inisialisasi Adapter (PENTING: Agar tidak crash saat notify)
         participantAdapter = SimpleParticipantAdapter(participantList)
         rvParticipants.layoutManager = LinearLayoutManager(this)
         rvParticipants.adapter = participantAdapter
 
-        // 4. Set Konten Dasar
         tvJudul.text = event.judul
         tvInfo.text = "${event.kategori} • ${event.lokasi}"
         tvDesc.text = event.deskripsi
 
         if (event.posterBase64.isNotEmpty()) {
-            try {
-                val decodedString = Base64.decode(event.posterBase64, Base64.DEFAULT)
-                val decodedByte = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.size)
-                ivPoster.setImageBitmap(decodedByte)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+            val decoded = Base64.decode(event.posterBase64, Base64.DEFAULT)
+            ivPoster.setImageBitmap(BitmapFactory.decodeByteArray(decoded, 0, decoded.size))
         }
 
-        // 5. Logika Role & Fitur (Gabungan)
-        val currentUserId = auth.currentUser?.uid
         val currentUserEmail = auth.currentUser?.email
         val currentTime = System.currentTimeMillis() - 86400000
         val isEventFinished = event.dateTimestamp < currentTime
 
-        // Cek apakah user adalah pemilik event (berdasarkan ID atau Email)
         if (currentUserEmail != null && currentUserEmail == event.uploaderEmail) {
-            // SEMUA YANG KHUSUS PEMILIK ADA DI SINI:
             btnEditEvent.visibility = View.VISIBLE
             btnAction.visibility = View.GONE
             tvLabelPeserta.visibility = View.VISIBLE
             rvParticipants.visibility = View.VISIBLE
 
-            loadAttendees(event.id) // Hanya pemilik yang bisa tarik data peserta
+            btnEditEvent.setOnClickListener {
+                val intent = Intent(this, FormEventActivity::class.java)
+                intent.putExtra("extra_event", event)
+                intent.putExtra("is_edit_mode", true)
+                startActivity(intent)
+            }
+
+            loadAttendees(event.id)
         } else {
-            // MODE PARTICIPANT
             btnEditEvent.visibility = View.GONE
             btnAction.visibility = View.VISIBLE
             tvLabelPeserta.visibility = View.GONE
@@ -115,7 +106,6 @@ class DetailEventActivity : AppCompatActivity() {
                 }
             }
         }
-
         refreshEventData()
     }
 
@@ -135,7 +125,7 @@ class DetailEventActivity : AppCompatActivity() {
                 } else {
                     isRegistered = false
                     btnAction.text = "Daftar Event"
-                    btnAction.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#008577")) // Biru/Teal default
+                    btnAction.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#008577"))
                 }
             }
     }
@@ -204,7 +194,6 @@ class DetailEventActivity : AppCompatActivity() {
                         val realCount = attendeesSnapshot.size()
                         updateCapacityUI(realCount, max)
 
-                        // Sync registeredCount di Firestore jika tidak akurat
                         val savedCount = eventDoc.getLong("registeredCount")?.toInt() ?: 0
                         if (savedCount != realCount) {
                             eventRef.update("registeredCount", realCount)

@@ -2,7 +2,6 @@ package com.example.proyekpaba
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.ProgressBar
 import android.widget.Toast
@@ -12,7 +11,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.tabs.TabLayout
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 
 class MyEventsActivity : AppCompatActivity() {
 
@@ -20,7 +18,6 @@ class MyEventsActivity : AppCompatActivity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var eventAdapter: EventAdapter
     private val listEvents = ArrayList<Event>()
-
     private val db = FirebaseFirestore.getInstance()
     private val currentUser = FirebaseAuth.getInstance().currentUser
 
@@ -46,23 +43,20 @@ class MyEventsActivity : AppCompatActivity() {
                 startActivity(intent)
             }
         )
-        rvEvents.adapter = eventAdapter
 
         rvEvents.layoutManager = LinearLayoutManager(this)
+        rvEvents.adapter = eventAdapter
 
-        if (currentUser == null) {
-            Toast.makeText(this, "Harap login terlebih dahulu", Toast.LENGTH_SHORT).show()
-            finish()
-            return
-        }
+        eventAdapter.showEditButton = true
+        loadOrganizerEvents()
 
         tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) {
                 if (tab?.position == 0) {
-                    eventAdapter.showEditButton = true // Organizer bisa edit
+                    eventAdapter.showEditButton = true
                     loadOrganizerEvents()
                 } else {
-                    eventAdapter.showEditButton = false // Participant cuma bisa lihat
+                    eventAdapter.showEditButton = false
                     loadParticipantEvents()
                 }
             }
@@ -71,25 +65,10 @@ class MyEventsActivity : AppCompatActivity() {
         })
     }
 
-    override fun onResume() {
-        super.onResume()
-
-        val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
-
-        if (tabLayout.selectedTabPosition == 0) {
-            loadOrganizerEvents()
-        } else {
-            loadParticipantEvents()
-        }
-    }
-
     private fun loadOrganizerEvents() {
-        eventAdapter.showEditButton = true
         showLoading(true)
-        val email = currentUser?.email ?: ""
-
         db.collection("events")
-            .whereEqualTo("uploaderEmail", email)
+            .whereEqualTo("uploaderEmail", currentUser?.email)
             .get()
             .addOnSuccessListener { documents ->
                 listEvents.clear()
@@ -101,58 +80,33 @@ class MyEventsActivity : AppCompatActivity() {
                 eventAdapter.notifyDataSetChanged()
                 showLoading(false)
             }
-            .addOnFailureListener { e ->
-                Toast.makeText(this, "Gagal memuat data: ${e.message}", Toast.LENGTH_SHORT).show()
-                showLoading(false)
-            }
     }
 
     private fun loadParticipantEvents() {
         showLoading(true)
-        val email = currentUser?.email ?: ""
-
         db.collectionGroup("attendees")
-            .whereEqualTo("email", email)
+            .whereEqualTo("email", currentUser?.email)
             .get()
-            .addOnSuccessListener { querySnapshot ->
-                if (querySnapshot.isEmpty) {
-                    listEvents.clear()
-                    eventAdapter.notifyDataSetChanged()
-                    showLoading(false)
-                    return@addOnSuccessListener
-                }
-
-                val tasks = ArrayList<com.google.android.gms.tasks.Task<com.google.firebase.firestore.DocumentSnapshot>>()
-
-                for (doc in querySnapshot) {
+            .addOnSuccessListener { documents ->
+                val tasks = mutableListOf<com.google.android.gms.tasks.Task<com.google.firebase.firestore.DocumentSnapshot>>()
+                for (doc in documents) {
                     val eventRef = doc.reference.parent.parent
-
-                    if (eventRef != null) {
-                        tasks.add(eventRef.get())
-                    }
+                    eventRef?.let { tasks.add(it.get()) }
                 }
 
                 com.google.android.gms.tasks.Tasks.whenAllSuccess<com.google.firebase.firestore.DocumentSnapshot>(tasks)
-                    .addOnSuccessListener { eventSnapshots ->
+                    .addOnSuccessListener { snapshots ->
                         listEvents.clear()
-                        for (eventDoc in eventSnapshots) {
-                            val event = eventDoc.toObject(Event::class.java)
+                        for (snap in snapshots) {
+                            val event = snap.toObject(Event::class.java)
                             if (event != null) {
-                                event.id = eventDoc.id
+                                event.id = snap.id
                                 listEvents.add(event)
                             }
                         }
                         eventAdapter.notifyDataSetChanged()
                         showLoading(false)
                     }
-                    .addOnFailureListener { e ->
-                        Toast.makeText(this, "Gagal mengambil detail event: ${e.message}", Toast.LENGTH_SHORT).show()
-                        showLoading(false)
-                    }
-            }
-            .addOnFailureListener { e ->
-                Toast.makeText(this, "Gagal memuat list peserta: ${e.message}", Toast.LENGTH_SHORT).show()
-                showLoading(false)
             }
     }
 
