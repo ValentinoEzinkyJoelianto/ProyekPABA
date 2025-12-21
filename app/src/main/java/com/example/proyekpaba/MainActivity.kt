@@ -31,6 +31,7 @@ class MainActivity : AppCompatActivity() {
     private var currentSearchText = ""
     private var currentCategory = "Semua"
     private lateinit var drawerLayout: DrawerLayout
+    private var eventListener: com.google.firebase.firestore.ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,32 +145,37 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadEvents(keyword: String = "", sortBy: String = "Terbaru", showFinished: Boolean = false) {
+        eventListener?.remove()
         val db = FirebaseFirestore.getInstance()
         var query: Query = db.collection("events")
+        val currentTime = System.currentTimeMillis() - 86400000
+
+        query = if (showFinished) {
+            query.whereLessThan("dateTimestamp", currentTime)
+        } else {
+            query.whereGreaterThanOrEqualTo("dateTimestamp", currentTime)
+        }
 
         if (keyword.isNotEmpty()) {
             query = query.whereGreaterThanOrEqualTo("judul", keyword)
                 .whereLessThanOrEqualTo("judul", keyword + "\uf8ff")
         }
 
-        val currentTime = System.currentTimeMillis() - 86400000
-
-        if (showFinished) {
-            query = query.whereLessThan("dateTimestamp", currentTime)
+        query = if (sortBy == "Terbaru") {
+            query.orderBy("dateTimestamp", Query.Direction.DESCENDING)
         } else {
-            query = query.whereGreaterThan("dateTimestamp", currentTime)
+            query.orderBy("dateTimestamp", Query.Direction.ASCENDING)
         }
 
-        if (sortBy == "Terbaru") {
-            query = query.orderBy("dateTimestamp", Query.Direction.DESCENDING)
-        } else {
-            query = query.orderBy("dateTimestamp", Query.Direction.ASCENDING)
-        }
+        eventListener = query.addSnapshotListener { snapshots, e ->
+            if (e != null) {
+                Toast.makeText(this, "Listen failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                return@addSnapshotListener
+            }
 
-        query.get()
-            .addOnSuccessListener { documents ->
+            if (snapshots != null) {
                 listEventMaster.clear()
-                for (doc in documents) {
+                for (doc in snapshots) {
                     val event = doc.toObject(Event::class.java)
                     event.id = doc.id
                     if (event.judul.isNotEmpty()) {
@@ -178,9 +184,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 filterList()
             }
-            .addOnFailureListener { e ->
-                Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
+        }
     }
     private fun setupFilterButtons() {
         val btnSemua = findViewById<Button>(R.id.btnFilterSemua)
@@ -230,5 +234,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
         eventAdapter.notifyDataSetChanged()
+    }
+    override fun onDestroy() {
+        super.onDestroy()
+        eventListener?.remove()
     }
 }

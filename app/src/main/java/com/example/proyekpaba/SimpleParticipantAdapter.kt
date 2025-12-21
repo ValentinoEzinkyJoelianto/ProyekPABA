@@ -10,7 +10,7 @@ class SimpleParticipantAdapter(private val participants: List<String>) :
     RecyclerView.Adapter<SimpleParticipantAdapter.ViewHolder>() {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val tvEmail: TextView = view.findViewById(android.R.id.text1) // Pakai layout bawaan android
+        val tvEmail: TextView = view.findViewById(android.R.id.text1)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
