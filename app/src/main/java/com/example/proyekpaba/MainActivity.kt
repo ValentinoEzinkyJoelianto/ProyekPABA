@@ -32,6 +32,9 @@ class MainActivity : AppCompatActivity() {
     private var currentCategory = "Semua"
     private lateinit var drawerLayout: DrawerLayout
     private var eventListener: com.google.firebase.firestore.ListenerRegistration? = null
+    private var currentShowFull = false
+    private var currentShowFinished = false
+    private var currentTab = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -101,8 +104,21 @@ class MainActivity : AppCompatActivity() {
                 currentSearchText = ""
 
                 when (tab?.position) {
-                    0 -> loadEvents(showFinished = false)
-                    1 -> loadEvents(showFinished = true)
+                    0 -> {
+                        currentShowFinished = false
+                        currentShowFull = false
+                        loadEvents(showFinished = false)
+                    }
+                    1 -> {
+                        currentShowFinished = false
+                        currentShowFull = true
+                        loadEvents(showFinished = false)
+                    }
+                    2 -> {
+                        currentShowFinished = true
+                        currentShowFull = false
+                        loadEvents(showFinished = true)
+                    }
                 }
             }
             override fun onTabUnselected(tab: TabLayout.Tab?) {}
@@ -228,8 +244,9 @@ class MainActivity : AppCompatActivity() {
             val matchSearch = event.judul.lowercase(Locale.getDefault()).contains(searchQuery)
             val matchCategory = if (currentCategory == "Semua") true
             else event.kategori.equals(currentCategory, ignoreCase = true)
-
-            if (matchSearch && matchCategory) {
+            val isFull = event.registeredCount >= event.capacity
+            val matchStatus = if(currentShowFull) isFull else !isFull
+            if (matchSearch && matchCategory && (currentShowFinished || matchStatus)) {
                 listEventDisplay.add(event)
             }
         }
